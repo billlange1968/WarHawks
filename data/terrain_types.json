@@ -1,0 +1,40 @@
+{
+  "tiles": [
+    {
+      "key": "WOOD",
+      "name": "Forest",
+      "description": "Heavily wooded terrain producing timber.",
+      "color": "#558b2f"
+    },
+    {
+      "key": "WHEAT",
+      "name": "Fields",
+      "description": "Open grain fields providing food.",
+      "color": "#ffeb3b"
+    },
+    {
+      "key": "SHEEP",
+      "name": "Pasture",
+      "description": "Grasslands supporting livestock.",
+      "color": "#a5d6a7"
+    },
+    {
+      "key": "BRICK",
+      "name": "Clay Pit",
+      "description": "Clay-rich ground used for bricks.",
+      "color": "#d84315"
+    },
+    {
+      "key": "ORE",
+      "name": "Quarry",
+      "description": "Rocky terrain rich in ore.",
+      "color": "#757575"
+    },
+    {
+      "key": "DESERT",
+      "name": "Desert",
+      "description": "Harsh, arid land with no regular production.",
+      "color": "#ffe0b2"
+    }
+  ]
+}
