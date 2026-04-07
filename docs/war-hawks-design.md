@@ -30,13 +30,13 @@ All rules, names, layouts, and systems are original to this design.
 - The board is composed of **hexagonal tiles** grouped into **regions**.
 - For the standard demo layout, the map uses a **single radius-2 hex cluster** (19 hexes total).
 - Each **tile** has a **terrain/resource type** that affects production and visuals. In the current implementation, the distribution is:
-  - 4 × **Wood**
-  - 4 × **Wheat**
-  - 4 × **Sheep**
-  - 3 × **Brick**
-  - 3 × **Ore**
+  - 4 × **Forest** (Wood)
+  - 4 × **Fields** (Wheat)
+  - 4 × **Pasture** (Sheep)
+  - 3 × **Clay Pit** (Brick)
+  - 3 × **Quarry** (Ore)
   - 1 × **Desert** (no regular production)
-- Tile names, descriptions, and colors are defined in an external **JSON terrain configuration** so they can be easily re-themed without changing code.
+- Tile display names, descriptions, and colors are defined in `data/terrain_types.json` and can be re-themed without changing code.
 - There is no air/sea layer; all tiles are ground terrain.
 - **Regions** are contiguous groups of tiles. Controlling all tiles in a region can grant a bonus (e.g., extra production or defense) in future scenarios.
 
@@ -205,48 +205,38 @@ The exact naming of these bonuses (e.g., "Longest Route", "Dominant Army") can b
 ## 11. Python GUI Architecture
 ### 11.1 Technology Choices
 - **Language:** Python 3.x
-- **GUI Toolkit:** TBD (likely one of):
-  - Tkinter (standard library, simpler)
-  - PyQt / PySide (richer widgets, better for complex UIs)
-- **Data Storage:** In-memory game state with optional JSON save/load.
+- **GUI Toolkit:** **Tkinter** (standard library) — chosen for zero-dependency desktop deployment.
+- **Data Storage:** In-memory game state with JSON save/load via `persistence/save_load.py`.
 
 ### 11.2 High-Level Modules
 - `core/board.py`
-  - Hex grid representation, tiles, regions.
+  - Hex grid representation using axial coordinates (q, r), tiles, roads, and terrain metadata loaded from `data/terrain_types.json`.
 - `core/entities.py`
-  - Units, bases, factions, and their attributes.
+  - Units, factions, settlements, cities, and castles.
 - `core/rules.py`
-  - Turn logic, resource production, combat resolution, victory conditions.
-- `core/ai.py` (later)
+  - `GameState`: turn sequencing, production, free army generation, road flip rule, VP calculation, and victory detection.
+- `core/sample_maps.py`
+  - Factory for the 19-hex demo board with two starting factions.
+- `core/ai.py` *(planned — not yet implemented)*
   - Simple AI players for single-player mode.
 - `ui/main_window.py`
-  - Main application window, menus, and high-level navigation.
+  - `MainWindow` (Tkinter): top bar, left/right panels, board canvas, bottom log, and End Turn button.
 - `ui/board_view.py`
-  - Rendering of hex map, tile ownership, and unit positions.
+  - `BoardView` (Tkinter Canvas): renders hexes, roads, vertices, and structures; dispatches click events.
 - `ui/panels.py`
-  - Side panels for resources, selected tile info, unit build menus.
+  - `ResourcesPanel`, `DetailsPanel` stubs — wired to game state in a future iteration.
 - `ui/dialogs.py`
-  - Trade proposals, game setup, confirmation dialogs.
+  - `SimpleMessageDialog`: generic pop-up used for hex resource history reports.
 - `persistence/save_load.py`
-  - Save/load game state to/from JSON.
+  - `save_game` / `load_game`: read and write JSON game state files.
 
 ### 11.3 Data Model Overview
-- **Tile:**
-  - `id`, `q, r` (axial hex coordinates)
-  - `type` (resource/terrain type)
-  - `owner` (faction id or None)
-  - `base_level`, `fortification_level`
-- **Unit:**
-  - `id`, `type`, `owner`
-  - `tile_id`
-  - `hp`, `move_points_remaining`
-- **Faction:**
-  - `id`, `name`, `color`
-  - Resource pools: fuel, alloys, electronics, supplies
-- **GameState:**
-  - Current player, turn number
-  - Collections of tiles, units, factions
-  - Global settings (victory condition, fog-of-war, etc.).
+- **Tile:** `id`, `q`, `r` (axial hex coordinates), `type` (`TileType` enum), `owner_id`, `base_level`, `fortification_level`
+- **Road:** `id`, `tile_a_id`, `tile_b_id`, `owner_id`
+- **Unit:** `id`, `type` (`UnitType` enum), `owner_id`, `tile_id`, `hp`, `move_points_remaining`
+- **Faction:** `id`, `name`, `color`; resource pools (`fuel`, `alloys`, `electronics`, `supplies`); VP flags (`has_longest_route`, `has_dominant_army`, `vp_from_cards`)
+- **Settlement / City / Castle:** `id`, `owner_id`, `tile_id`, `vertex_id`, `supporting_resource_tile_ids`
+- **GameState:** `board`, `factions`, `units`, `settlements`, `cities`, `castles`; `current_faction_id`, `turn_number`, `phase` (`TurnPhase`); `event_log`; `resource_history`; `vp_target`
 
 ## 12. GUI Layout Concept
 - **Top Bar:**
@@ -294,6 +284,54 @@ The exact naming of these bonuses (e.g., "Longest Route", "Dominant Army") can b
 - Alternative scenarios with unique regional bonuses.
 - Additional unit types and faction-specific perks.
 - Campaign mode with linked scenarios.
+- AI opponents (`core/ai.py`).
+- Fully populated Resources and Details side panels.
+- Movement and combat UI.
+- Fog of war mode.
+- Trade/negotiation dialogs.
+
+## 17. Implementation Status (as of April 2026)
+
+### Implemented
+| Feature | Module(s) |
+|---|---|
+| 19-hex board (radius-2, axial coords) | `core/board.py`, `core/sample_maps.py` |
+| 6 terrain types from JSON config | `data/terrain_types.json`, `core/board.py` |
+| Two demo factions (Crimson Talons, Azure Wings) | `core/sample_maps.py` |
+| Settlements, cities, and castles (data + rules) | `core/entities.py`, `core/rules.py` |
+| Roads + road color flip rule | `core/board.py`, `core/rules.py` |
+| Five-phase turn sequence | `core/rules.py` |
+| Resource production (legacy tile types) | `core/rules.py` |
+| Per-hex resource history tracking | `core/rules.py` |
+| End-of-turn free army generation (settlements: 1, cities: 2, castles: 3) | `core/rules.py` |
+| City-to-castle automatic upgrade | `core/rules.py` |
+| VP calculation and victory detection | `core/rules.py` |
+| Dominant army bonus recomputation | `core/rules.py` |
+| Tkinter main window (1024×768) | `ui/main_window.py` |
+| Clickable hex board with vertex and road interaction | `ui/board_view.py` |
+| Hex resource history pop-up dialog | `ui/dialogs.py` |
+| JSON save/load infrastructure | `persistence/save_load.py` |
+
+### Planned / Not Yet Implemented
+- Full resource-to-terrain production mapping for the new tile types (Forest, Fields, etc.).
+- Populated Resources and Details side panels.
+- Movement and combat resolution UI.
+- Trade and negotiation dialogs.
+- AI opponents.
+- Map editor and campaign mode.
+- Online multiplayer.
+
+## 18. Screenshots
+
+### Main Game Window
+![Main game window showing the 19-hex board at game start](screenshots/main_window.png)
+
+The board opens in **Turn 1 — Crimson Talons — Production** phase. Each hex shows its ID and terrain type. Ownership indicators (colored dots) and the initial settlement (triangle) and road are visible.
+
+### After End Turn
+![Board state after Crimson Talons ends their first turn](screenshots/after_end_turn.png)
+
+The turn advances to **Azure Wings — Production**. The road belonging to Crimson Talons is now drawn in red, and the bottom log shows army and VP events generated by the end-of-turn rules.
 
 ---
 This document defines an original strategy game concept inspired by broad mechanics from classic board and war games, without reusing any copyrighted rules, names, art, or text from existing titles.
